@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BIOTROP AI – Micro Spring Intelligence Platform</title>
+
+<!-- Leaflet map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --green:#0b6657;
+  --green2:#16806c;
+  --blue:#174d79;
+  --cyan:#1b91a6;
+  --bg:#f3f7f5;
+  --card:#ffffff;
+  --text:#183532;
+  --muted:#6c7d79;
+  --line:#dce8e4;
+  --warning:#e8a21b;
+  --danger:#d9534f;
+  --healthy:#42a85f;
+  --shadow:0 8px 28px rgba(16,55,48,.08);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter,Segoe UI,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+
+.app{display:flex;min-height:100vh}
+
+.sidebar{
+  width:255px;
+  background:#073f39;
+  color:#fff;
+  padding:22px 16px;
+  position:fixed;
+  inset:0 auto 0 0;
+  z-index:20;
+}
+.brand{
+  display:flex;align-items:center;gap:10px;
+  padding:5px 8px 25px;
+  border-bottom:1px solid rgba(255,255,255,.12);
+}
+.brand-mark{
+  width:42px;height:42px;border-radius:12px;
+  background:#dff2ea;color:#075e54;
+  display:grid;place-items:center;font-size:23px;
+}
+.brand h1{font-size:15px;margin:0;line-height:1.2}
+.brand small{opacity:.7}
+
+.nav{margin-top:20px}
+.nav button{
+  width:100%;border:0;background:transparent;color:#d8e9e4;
+  padding:12px 13px;text-align:left;border-radius:10px;margin:3px 0;
+}
+.nav button:hover,.nav button.active{background:#126456;color:#fff}
+.nav span{display:inline-block;width:26px}
+
+.sidebar-footer{
+  position:absolute;bottom:18px;left:20px;right:20px;
+  font-size:11px;color:#a9c4be;line-height:1.5;
+}
+
+.main{margin-left:255px;width:calc(100% - 255px)}
+.topbar{
+  height:70px;background:#fff;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 28px;position:sticky;top:0;z-index:10;
+}
+.topbar h2{margin:0;font-size:20px}
+.status{
+  display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)
+}
+.dot{width:9px;height:9px;background:#42a85f;border-radius:50%}
+
+.page{padding:25px 28px;display:none}
+.page.active{display:block}
+
+.grid{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:18px;
+}
+.col-3{grid-column:span 3}
+.col-4{grid-column:span 4}
+.col-5{grid-column:span 5}
+.col-6{grid-column:span 6}
+.col-7{grid-column:span 7}
+.col-8{grid-column:span 8}
+.col-9{grid-column:span 9}
+.col-12{grid-column:span 12}
+
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--shadow);padding:18px;
+}
+.card-title{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:15px;
+}
+.card-title h3{margin:0;font-size:16px}
+.card-title small{color:var(--muted)}
+
+.kpi{
+  min-height:125px;
+  position:relative;overflow:hidden;
+}
+.kpi .label{font-size:13px;color:var(--muted)}
+.kpi .value{font-size:31px;font-weight:800;margin-top:8px}
+.kpi .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi .emoji{position:absolute;right:18px;top:17px;font-size:31px}
+
+.badge{
+  display:inline-block;padding:5px 9px;border-radius:20px;
+  font-size:11px;font-weight:700;
+}
+.badge.healthy{background:#e4f5e8;color:#28773b}
+.badge.warning{background:#fff4d6;color:#8a6411}
+.badge.danger{background:#fde7e6;color:#a63b38}
+.badge.info{background:#e2f1f6;color:#176277}
+
+#map{height:420px;border-radius:12px;overflow:hidden}
+.map-legend{
+  display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;
+  font-size:12px;color:var(--muted)
+}
+.legend-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:11px 9px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600}
+tr:hover td{background:#f8fbfa}
+
+.btn{
+  border:0;border-radius:9px;padding:9px 13px;
+  background:var(--green);color:#fff;font-weight:600;
+}
+.btn.secondary{background:#e8f1ee;color:var(--green)}
+.btn.danger{background:#d9534f}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+.form-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:14px;
+}
+.field label{
+  display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#526965
+}
+.field input,.field select{
+  width:100%;padding:10px;border:1px solid var(--line);
+  border-radius:9px;background:#fff;
+}
+.field.full{grid-column:1/-1}
+
+.mshi{
+  display:flex;gap:22px;align-items:center;
+}
+.gauge{
+  width:135px;height:135px;border-radius:50%;
+  background:conic-gradient(var(--healthy) 0 78%,#e7efec 78% 100%);
+  display:grid;place-items:center;flex:none;
+}
+.gauge-inner{
+  width:103px;height:103px;background:white;border-radius:50%;
+  display:grid;place-items:center;text-align:center;
+}
+.gauge strong{font-size:29px;display:block}
+.gauge small{color:var(--muted)}
+
+.analyzer{
+  border:2px dashed #b8d5cc;border-radius:14px;
+  padding:20px;text-align:center;background:#f8fcfa;
+}
+.preview{
+  width:100%;max-height:280px;object-fit:contain;border-radius:10px;
+  display:none;margin:15px 0;
+}
+.result{
+  margin-top:15px;padding:13px;background:#edf7f3;border-radius:10px;
+  display:none;text-align:left;
+}
+
+.alert{
+  padding:12px 14px;border-radius:10px;background:#fff7df;
+  border-left:4px solid var(--warning);font-size:13px;
+}
+.rec{
+  display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)
+}
+.rec:last-child{border:0}
+.rec-icon{
+  width:38px;height:38px;border-radius:9px;background:#e5f2ed;
+  display:grid;place-items:center;flex:none
+}
+
+.workflow{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+}
+.workflow-step{
+  text-align:center;padding:14px 7px;border:1px solid var(--line);
+  border-radius:10px;background:#f9fcfb;font-size:12px;font-weight:700;
+}
+.workflow-step b{font-size:22px;display:block;margin-bottom:6px}
+
+.mobile-menu{display:none}
+
+@media(max-width:1100px){
+  .col-3,.col-4,.col-5,.col-6,.col-7,.col-8,.col-9{grid-column:span 6}
+  .col-12{grid-column:span 12}
+  .workflow{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:760px){
+  .sidebar{transform:translateX(-100%);transition:.25s}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;width:100%}
+  .mobile-menu{display:block;border:0;background:none;font-size:23px}
+  .topbar{padding:0 16px}
+  .page{padding:18px 14px}
+  .grid{gap:12px}
+  .col-3,.col-4,.col-5,.col-6,.col-7,.col-8,.col-9,.col-12{grid-column:1/-1}
+  .form-grid{grid-template-columns:1fr}
+  .workflow{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="brand-mark">🌿</div>
+    <div>
+      <h1>BIOTROP AI</h1>
+      <small>Micro Spring Intelligence</small>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="active" data-page="dashboard"><span>📊</span>Dashboard</button>
+    <button data-page="springs"><span>💧</span>Micro Springs</button>
+    <button data-page="map"><span>🗺️</span>WebGIS</button>
+    <button data-page="ai"><span>🤖</span>AI Analysis</button>
+    <button data-page="biodiversity"><span>🦋</span>Biodiversity</button>
+    <button data-page="recommendation"><span>🌱</span>Conservation</button>
+  </nav>
+
+  <div class="sidebar-footer">
+    BIOTROP AI Platform<br>
+    From Data → Intelligence → Action
+  </div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:12px">
+    <button class="mobile-menu" id="mobileMenu">☰</button>
+    <h2 id="pageTitle">Dashboard</h2>
+  </div>
+  <div class="status"><span class="dot"></span> System Online</div>
+</header>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+  <div class="grid">
+    <div class="card kpi col-3">
+      <span class="emoji">💧</span>
+      <div class="label">Micro Springs Monitored</div>
+      <div class="value">1,247</div>
+      <div class="sub">+18 spring records this month</div>
+    </div>
+    <div class="card kpi col-3">
+      <span class="emoji">🟢</span>
+      <div class="label">Healthy Springs</div>
+      <div class="value">82%</div>
+      <div class="sub">MSHI ≥ 80</div>
+    </div>
+    <div class="card kpi col-3">
+      <span class="emoji">⚠️</span>
+      <div class="label">Warning</div>
+      <div class="value">12%</div>
+      <div class="sub">Needs monitoring</div>
+    </div>
+    <div class="card kpi col-3">
+      <span class="emoji">🚨</span>
+      <div class="label">Critical</div>
+      <div class="value">1%</div>
+      <div class="sub">Priority intervention</div>
+    </div>
+
+    <div class="card col-8">
+      <div class="card-title">
+        <h3>Micro Spring WebGIS</h3>
+        <span class="badge info">LIVE MAP</span>
+      </div>
+      <div id="map"></div>
+      <div class="map-legend">
+        <span><i class="legend-dot" style="background:#42a85f"></i>Healthy</span>
+        <span><i class="legend-dot" style="background:#e8a21b"></i>Warning</span>
+        <span><i class="legend-dot" style="background:#d9534f"></i>Critical</span>
+      </div>
+    </div>
+
+    <div class="card col-4">
+      <div class="card-title">
+        <h3>Micro Spring Health Index</h3>
+        <span class="badge healthy">HEALTHY</span>
+      </div>
+      <div class="mshi">
+        <div class="gauge"><div class="gauge-inner"><div><strong>78</strong><small>MSHI</small></div></div></div>
+        <div>
+          <b>Spring MS-025</b>
+          <p style="font-size:13px;color:var(--muted)">Contoh skor kesehatan berdasarkan hidrologi, kualitas air, biodiversitas, tutupan lahan dan tekanan antropogenik.</p>
+        </div>
+      </div>
+      <canvas id="healthChart" height="170"></canvas>
+    </div>
+
+    <div class="card col-7">
+      <div class="card-title">
+        <h3>Debit Mata Air — Trend</h3>
+        <small>12 bulan</small>
+      </div>
+      <canvas id="flowChart" height="120"></canvas>
+    </div>
+
+    <div class="card col-5">
+      <div class="card-title"><h3>AI Key Insights</h3></div>
+      <div class="alert">📉 Tren debit menurun sekitar 15% pada beberapa mata air dalam periode pengamatan.</div>
+      <div class="rec"><div class="rec-icon">🌳</div><div><b>Perlindungan catchment</b><br><small>Prioritaskan vegetasi pada recharge area.</small></div></div>
+      <div class="rec"><div class="rec-icon">💧</div><div><b>Monitoring kualitas air</b><br><small>Periksa turbidity dan TDS secara berkala.</small></div></div>
+      <div class="rec"><div class="rec-icon">🦋</div><div><b>Gunakan bioindikator</b><br><small>Tambahkan data biodiversitas untuk MSHI.</small></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SPRINGS -->
+<section class="page" id="springs">
+  <div class="grid">
+    <div class="card col-12">
+      <div class="card-title">
+        <h3>Database Micro Springs</h3>
+        <button class="btn" onclick="showPage('ai')">+ Tambah / Analisis Mata Air</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Nama</th><th>Lokasi</th><th>Debit</th><th>MSHI</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody id="springTable"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- WEBGIS -->
+<section class="page" id="map">
+  <div class="grid">
+    <div class="card col-9">
+      <div class="card-title"><h3>Micro Spring WebGIS</h3><span class="badge info">Spatial Intelligence</span></div>
+      <div id="mapFull" style="height:560px;border-radius:12px;overflow:hidden"></div>
+    </div>
+    <div class="card col-3">
+      <div class="card-title"><h3>Spatial Layers</h3></div>
+      <label style="display:block;margin:12px 0"><input type="checkbox" checked> Mata air</label>
+      <label style="display:block;margin:12px 0"><input type="checkbox" checked> Catchment</label>
+      <label style="display:block;margin:12px 0"><input type="checkbox"> Tutupan lahan</label>
+      <label style="display:block;margin:12px 0"><input type="checkbox"> Biodiversity</label>
+      <label style="display:block;margin:12px 0"><input type="checkbox"> Risiko erosi</label>
+      <hr style="border:0;border-top:1px solid var(--line)">
+      <p style="font-size:12px;color:var(--muted)">Integrasi produksi dapat menggunakan PostGIS, GeoServer, ArcGIS REST API atau Google Earth Engine.</p>
+    </div>
+  </div>
+</section>
+
+<!-- AI -->
+<section class="page" id="ai">
+  <div class="grid">
+    <div class="card col-7">
+      <div class="card-title"><h3>AI Micro Spring Analyzer</h3><span class="badge info">Prototype</span></div>
+
+      <div class="analyzer">
+        <div style="font-size:42px">📷</div>
+        <h3>Upload Foto / Data Lapangan</h3>
+        <p style="font-size:13px;color:var(--muted)">Prototype ini menampilkan alur antarmuka. Model computer vision dapat dihubungkan melalui API Python/FastAPI.</p>
+        <input type="file" id="photoInput" accept="image/*">
+        <img id="preview" class="preview">
+        <button class="btn" onclick="runDemoAI()">Run AI Analysis</button>
+        <div class="result" id="aiResult">
+          <b>AI Analysis Result</b>
+          <div style="margin-top:8px">Spring Health Probability: <strong>82%</strong></div>
+          <div>Potential Risk: <strong>Moderate</strong></div>
+          <div>Recommended Priority: <strong>Monitoring</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card col-5">
+      <div class="card-title"><h3>Input Parameter MSHI</h3></div>
+      <div class="form-grid">
+        <div class="field"><label>Debit Score (0–100)</label><input id="f1" type="number" min="0" max="100" value="80"></div>
+        <div class="field"><label>Water Quality (0–100)</label><input id="f2" type="number" min="0" max="100" value="85"></div>
+        <div class="field"><label>Biodiversity (0–100)</label><input id="f3" type="number" min="0" max="100" value="75"></div>
+        <div class="field"><label>Land Cover (0–100)</label><input id="f4" type="number" min="0" max="100" value="78"></div>
+        <div class="field"><label>Climate Resilience (0–100)</label><input id="f5" type="number" min="0" max="100" value="70"></div>
+        <div class="field"><label>Anthropogenic Pressure (0–100)</label><input id="f6" type="number" min="0" max="100" value="25"></div>
+        <div class="field full"><button class="btn" onclick="calculateMSHI()">Calculate MSHI</button></div>
+      </div>
+      <div id="mshiResult" style="margin-top:18px;padding:14px;background:#f2f8f5;border-radius:10px">Masukkan parameter lalu klik Calculate MSHI.</div>
+    </div>
+  </div>
+</section>
+
+<!-- BIODIVERSITY -->
+<section class="page" id="biodiversity">
+  <div class="grid">
+    <div class="card col-8">
+      <div class="card-title"><h3>Biodiversity Intelligence</h3></div>
+      <canvas id="bioChart" height="150"></canvas>
+    </div>
+    <div class="card col-4">
+      <div class="card-title"><h3>Indicator Species</h3></div>
+      <div class="rec"><div class="rec-icon">🦋</div><div><b>Odonata</b><br><small>Indikator kualitas habitat perairan.</small></div></div>
+      <div class="rec"><div class="rec-icon">🐸</div><div><b>Amphibia</b><br><small>Indikator kondisi mikrohabitat.</small></div></div>
+      <div class="rec"><div class="rec-icon">🐦</div><div><b>Birds</b><br><small>Indikator struktur vegetasi.</small></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONSERVATION -->
+<section class="page" id="recommendation">
+  <div class="grid">
+    <div class="card col-12">
+      <div class="card-title"><h3>AI Recommendation Engine</h3><span class="badge healthy">Conservation Action</span></div>
+      <div class="workflow">
+        <div class="workflow-step"><b>🔎</b>OBSERVE<br><small>Data</small></div>
+        <div class="workflow-step"><b>🧠</b>UNDERSTAND<br><small>AI Analysis</small></div>
+        <div class="workflow-step"><b>📈</b>PREDICT<br><small>Risk</small></div>
+        <div class="workflow-step"><b>💡</b>RECOMMEND<br><small>Action</small></div>
+        <div class="workflow-step"><b>🌱</b>CONSERVE<br><small>Intervention</small></div>
+        <div class="workflow-step"><b>🔄</b>MONITOR<br><small>AI Learning</small></div>
+      </div>
+    </div>
+
+    <div class="card col-6">
+      <div class="card-title"><h3>Recommended Actions</h3></div>
+      <div class="rec"><div class="rec-icon">🌳</div><div><b>Revegetasi daerah tangkapan</b><br><small>Prioritaskan area dengan tutupan vegetasi rendah.</small></div></div>
+      <div class="rec"><div class="rec-icon">⛰️</div><div><b>Pengendalian erosi</b><br><small>Gunakan nature-based solution pada area rawan sedimentasi.</small></div></div>
+      <div class="rec"><div class="rec-icon">🛡️</div><div><b>Buffer zone</b><br><small>Lindungi zona sekitar mata air dari tekanan antropogenik.</small></div></div>
+      <div class="rec"><div class="rec-icon">👥</div><div><b>Citizen science</b><br><small>Libatkan masyarakat dalam pemantauan berkala.</small></div></div>
+    </div>
+
+    <div class="card col-6">
+      <div class="card-title"><h3>Technology Stack</h3></div>
+      <div class="item"><b>AI / ML</b><br><small>Random Forest, XGBoost, LSTM, CNN/ViT</small></div>
+      <div class="item"><b>Geospatial</b><br><small>PostGIS, GeoServer, Leaflet, Google Earth Engine</small></div>
+      <div class="item"><b>IoT</b><br><small>ESP32, LoRaWAN, sensor debit dan kualitas air</small></div>
+      <div class="item"><b>Backend</b><br><small>Python + FastAPI / Node.js + REST API</small></div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+/* =========================
+   NAVIGATION
+========================= */
+const pageNames = {
+  dashboard:"Dashboard",
+  springs:"Micro Springs",
+  map:"WebGIS",
+  ai:"AI Analysis",
+  biodiversity:"Biodiversity Intelligence",
+  recommendation:"Conservation"
+};
+
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+
+  document.querySelectorAll(".nav button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===id);
+  });
+
+  document.getElementById("pageTitle").textContent=pageNames[id];
+  if(id==="map") setTimeout(initFullMap,100);
+}
+
+document.querySelectorAll(".nav button").forEach(btn=>{
+  btn.addEventListener("click",()=>showPage(btn.dataset.page));
+});
+
+document.getElementById("mobileMenu").addEventListener("click",()=>{
+  document.getElementById("sidebar").classList.toggle("open");
+});
+
+/* =========================
+   SAMPLE DATA
+========================= */
+const springs=[
+  ["MS-001","Cibogo","Bogor",1.82,91,"healthy"],
+  ["MS-002","Cilember","Bogor",1.14,84,"healthy"],
+  ["MS-003","Cisarua","Bogor",0.71,68,"warning"],
+  ["MS-004","Cisadon","Bogor",0.48,54,"warning"],
+  ["MS-005","Ciapus","Bogor",0.21,37,"danger"],
+  ["MS-006","Gunung Bunder","Bogor",1.36,88,"healthy"]
+];
+
+function renderTable(){
+  const tbody=document.getElementById("springTable");
+  tbody.innerHTML=springs.map(s=>`
+    <tr>
+      <td><b>${s[0]}</b></td>
+      <td>${s[1]}</td>
+      <td>${s[2]}</td>
+      <td>${s[3]} L/s</td>
+      <td><b>${s[4]}</b></td>
+      <td><span class="badge ${s[5]}">${s[5]==="healthy"?"HEALTHY":s[5]==="warning"?"WARNING":"CRITICAL"}</span></td>
+      <td><button class="btn secondary" onclick="showPage('ai')">Analisis</button></td>
+    </tr>
+  `).join("");
+}
+renderTable();
+
+/* =========================
+   LEAFLET MAP
+========================= */
+let mainMap, fullMap;
+
+const points=[
+  [-6.61,106.80,"MS-001","healthy"],
+  [-6.67,106.82,"MS-002","healthy"],
+  [-6.70,106.88,"MS-003","warning"],
+  [-6.64,106.91,"MS-004","warning"],
+  [-6.74,106.76,"MS-005","danger"],
+  [-6.56,106.72,"MS-006","healthy"]
+];
+
+function markerColor(status){
+  return status==="healthy"?"#42a85f":status==="warning"?"#e8a21b":"#d9534f";
+}
+
+function addSpringMarkers(map){
+  points.forEach(p=>{
+    const icon=L.divIcon({
+      className:"",
+      html:`<div style="width:18px;height:18px;border-radius:50%;background:${markerColor(p[3])};border:3px solid white;box-shadow:0 2px 7px #555"></div>`,
+      iconSize:[18,18],iconAnchor:[9,9]
+    });
+    L.marker([p[0],p[1]],{icon})
+      .addTo(map)
+      .bindPopup(`<b>${p[2]}</b><br>Status: ${p[3].toUpperCase()}<br><button onclick="showPage('ai')" style="margin-top:6px">Open AI Analysis</button>`);
+  });
+}
+
+function initMainMap(){
+  if(mainMap)return;
+  mainMap=L.map("map").setView([-6.62,106.82],11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    attribution:"© OpenStreetMap contributors"
+  }).addTo(mainMap);
+  addSpringMarkers(mainMap);
+}
+
+function initFullMap(){
+  if(fullMap){fullMap.invalidateSize();return}
+  fullMap=L.map("mapFull").setView([-6.62,106.82],11);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    attribution:"© OpenStreetMap contributors"
+  }).addTo(fullMap);
+  addSpringMarkers(fullMap);
+}
+
+/* =========================
+   CHARTS
+========================= */
+new Chart(document.getElementById("healthChart"),{
+  type:"radar",
+  data:{
+    labels:["Hydrology","Water Quality","Biodiversity","Land Cover","Climate","Pressure"],
+    datasets:[{
+      label:"MS-025",
+      data:[82,86,74,79,71,76],
+      fill:true,
+      borderWidth:2
+    }]
+  },
+  options:{plugins:{legend:{display:false}},scales:{r:{beginAtZero:true,max:100}}}
+});
+
+new Chart(document.getElementById("flowChart"),{
+  type:"line",
+  data:{
+    labels:["Sep","Oct","Nov","Dec","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug"],
+    datasets:[{
+      label:"Debit (L/s)",
+      data:[1.42,1.51,1.47,1.39,1.35,1.28,1.21,1.18,1.14,1.08,1.02,.96],
+      tension:.35,
+      borderWidth:3,
+      pointRadius:3
+    }]
+  },
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:false}}}
+});
+
+new Chart(document.getElementById("bioChart"),{
+  type:"bar",
+  data:{
+    labels:["Flora","Birds","Amphibia","Odonata","Macroinvertebrate","Mammals"],
+    datasets:[{
+      label:"Observed taxa",
+      data:[42,28,11,24,31,9],
+      borderWidth:1
+    }]
+  },
+  options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+/* =========================
+   AI DEMO
+========================= */
+document.getElementById("photoInput").addEventListener("change",function(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const img=document.getElementById("preview");
+  img.src=URL.createObjectURL(file);
+  img.style.display="block";
+});
+
+function runDemoAI(){
+  const result=document.getElementById("aiResult");
+  result.style.display="block";
+  result.innerHTML=`
+    <b>AI Analysis Result</b>
+    <div style="margin-top:8px">Spring Health Probability: <strong>82%</strong></div>
+    <div>Potential Risk: <strong>Moderate</strong></div>
+    <div>Recommended Priority: <strong>Monitoring</strong></div>
+    <div style="margin-top:8px;color:#6c7d79;font-size:12px">
+      Prototype: hubungkan fungsi ini ke model CNN/ViT atau API computer vision untuk analisis produksi.
+    </div>`;
+}
+
+/* =========================
+   MSHI CALCULATOR
+   Contoh bobot — dapat diubah
+========================= */
+function calculateMSHI(){
+  const debit=+document.getElementById("f1").value||0;
+  const water=+document.getElementById("f2").value||0;
+  const bio=+document.getElementById("f3").value||0;
+  const land=+document.getElementById("f4").value||0;
+  const climate=+document.getElementById("f5").value||0;
+  const pressure=+document.getElementById("f6").value||0;
+
+  // Pressure dibalik: tekanan tinggi = kondisi lebih buruk.
+  const score =
+    debit*.25 +
+    water*.20 +
+    bio*.15 +
+    land*.15 +
+    climate*.10 +
+    (100-pressure)*.15;
+
+  let status,cls;
+  if(score>=80){status="HEALTHY";cls="healthy"}
+  else if(score>=60){status="WARNING";cls="warning"}
+  else if(score>=40){status="DEGRADED";cls="warning"}
+  else{status="CRITICAL";cls="danger"}
+
+  document.getElementById("mshiResult").innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <small>Micro Spring Health Index</small>
+        <div style="font-size:34px;font-weight:800;margin-top:5px">${score.toFixed(1)}</div>
+      </div>
+      <span class="badge ${cls}">${status}</span>
+    </div>
+    <p style="font-size:12px;color:#6c7d79;margin-bottom:0">
+      Formula prototype: Hydrology 25% + Water Quality 20% + Biodiversity 15% +
+      Land Cover 15% + Climate 10% + (100 − Anthropogenic Pressure) 15%.
+    </p>`;
+}
+
+/* Initialize dashboard map after page loads */
+window.addEventListener("load",initMainMap);
+</script>
+</body>
+</html>
